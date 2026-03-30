@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAT-205 | Calculadora de Métodos Numéricos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e4e6f0;
+    --text-dim: #8a8ea8;
+    --accent: #6c63ff;
+    --accent-hover: #7f78ff;
+    --accent-glow: rgba(108, 99, 255, 0.25);
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --radius: 10px;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    text-align: center;
+  }
+  header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.5px; }
+  header h1 span { color: var(--accent); }
+  header p { font-size: 0.82rem; color: var(--text-dim); margin-top: 2px; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 1rem;
+  }
+
+  /* Inputs */
+  label { display: block; font-size: 0.82rem; color: var(--text-dim); margin-bottom: 4px; font-weight: 500; }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.6rem 0.75rem;
+    color: var(--text);
+    font-size: 0.92rem;
+    font-family: 'Consolas', 'Fira Code', monospace;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  input::placeholder { color: #555a70; }
+
+  .func-input { font-size: 1.05rem; padding: 0.75rem 1rem; }
+
+  .row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 100px; }
+
+  /* Method selector */
+  .method-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .method-btn {
+    padding: 0.55rem 1rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .method-btn:hover { border-color: var(--accent); color: var(--text); }
+  .method-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.7rem 1.5rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 4px 20px var(--accent-glow); }
+  .btn-secondary { background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border); }
+  .btn-secondary:hover { color: var(--text); border-color: var(--accent); }
+  .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin-top: 0.75rem; border-radius: 8px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-family: 'Consolas', 'Fira Code', monospace; }
+  th {
+    background: var(--surface2);
+    color: var(--accent);
+    font-weight: 600;
+    padding: 0.6rem 0.75rem;
+    text-align: center;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  td {
+    padding: 0.5rem 0.75rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+  tr:hover td { background: rgba(108, 99, 255, 0.06); }
+  tr.final-row td { background: rgba(108, 99, 255, 0.15) !important; font-weight: 700; color: var(--green); }
+
+  .sign-pos { color: var(--green); font-weight: 700; }
+  .sign-neg { color: var(--red); font-weight: 700; }
+
+  /* Result banner */
+  .result-banner {
+    margin-top: 1.25rem;
+    padding: 1.25rem;
+    background: linear-gradient(135deg, rgba(108,99,255,0.12), rgba(52,211,153,0.08));
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    text-align: center;
+  }
+  .result-banner .label { font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+  .result-banner .value { font-size: 2rem; font-weight: 800; color: var(--green); font-family: 'Consolas', monospace; margin-top: 4px; }
+  .result-banner .sub { font-size: 0.82rem; color: var(--text-dim); margin-top: 4px; }
+
+  /* Sign table */
+  .sign-table-wrap { margin-top: 0.75rem; }
+  .sign-table-wrap table { font-size: 0.82rem; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .method-btns { flex-direction: column; }
+    .row > * { min-width: 80px; flex-basis: calc(50% - 0.375rem); }
+    .result-banner .value { font-size: 1.4rem; }
+    table { font-size: 0.75rem; }
+    td, th { padding: 0.4rem 0.5rem; }
+  }
+
+  .hidden { display: none !important; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--green); color: #000; padding: 0.7rem 1.2rem;
+    border-radius: 8px; font-weight: 600; font-size: 0.85rem;
+    opacity: 0; transform: translateY(10px);
+    transition: all 0.3s;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .info-note {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin-top: 0.5rem;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>MAT-205</span> | Calculadora de Métodos Numéricos</h1>
+  <p>Bisección, Regla Falsa, Illinois, Secante, Newton-Raphson</p>
+</header>
+
+<div class="container">
+
+  <!-- Function input -->
+  <div class="card">
+    <div class="card-title">Función f(x)</div>
+    <input type="text" id="funcInput" class="func-input" placeholder="Ej: 0.95*x^3 - 5.9*x^2 + 10.9*x - 6" value="0.95*x^3 - 5.9*x^2 + 10.9*x - 6">
+    <p class="info-note">Soporta: x^n, sqrt(x), exp(x), sin(x), cos(x), log(x), abs(x), tan(x), pi, e</p>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="evalSignTable()">Ver tabla de signos (x = 0..6)</button>
+    </div>
+    <div id="signTableArea"></div>
+  </div>
+
+  <!-- Method selector -->
+  <div class="card">
+    <div class="card-title">Método</div>
+    <div class="method-btns" id="methodBtns">
+      <button class="method-btn active" data-method="biseccion">Bisección</button>
+      <button class="method-btn" data-method="reglafalsa">Regla Falsa</button>
+      <button class="method-btn" data-method="illinois">Illinois (Mejorada)</button>
+      <button class="method-btn" data-method="secante">Secante</button>
+      <button class="method-btn" data-method="newton">Newton-Raphson</button>
+    </div>
+  </div>
+
+  <!-- Parameters -->
+  <div class="card">
+    <div class="card-title">Parámetros</div>
+    <div class="row">
+      <div id="param-a-wrap">
+        <label for="paramA">a (extremo izquierdo)</label>
+        <input type="number" id="paramA" placeholder="Ej: 1" step="any">
+      </div>
+      <div id="param-b-wrap">
+        <label for="paramB">b (extremo derecho)</label>
+        <input type="number" id="paramB" placeholder="Ej: 2" step="any">
+      </div>
+      <div id="param-x0-wrap" class="hidden">
+        <label for="paramX0">x₀ (valor inicial)</label>
+        <input type="number" id="paramX0" placeholder="Ej: 1.5" step="any">
+      </div>
+      <div id="param-xm1-wrap" class="hidden">
+        <label for="paramXm1">x₋₁ (valor previo)</label>
+        <input type="number" id="paramXm1" placeholder="Ej: 1" step="any">
+      </div>
+      <div id="param-P-wrap" class="hidden">
+        <label for="paramP">P (valor objetivo, opcional)</label>
+        <input type="number" id="paramP" placeholder="0 (dejar vacío para f(x)=0)" step="any">
+      </div>
+      <div>
+        <label for="paramIter">Iteraciones</label>
+        <input type="number" id="paramIter" placeholder="10" value="10" min="1" max="200">
+      </div>
+      <div>
+        <label for="paramSigFigs">Cifras significativas</label>
+        <input type="number" id="paramSigFigs" placeholder="5" value="5" min="1" max="15">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="calculate()">Calcular</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="resultsArea"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ UTILITY FUNCTIONS ============
+
+function getFunc() {
+  const raw = document.getElementById('funcInput').value.trim();
+  try {
+    const compiled = math.compile(raw);
+    return (x) => compiled.evaluate({ x });
+  } catch(e) {
+    alert('Error al parsear la función: ' + e.message);
+    return null;
+  }
+}
+
+function numericalDerivative(f, x) {
+  const h = 1e-8;
+  return (f(x + h) - f(x - h)) / (2 * h);
+}
+
+function sigFigs(val, n) {
+  if (val === 0) return '0';
+  if (!isFinite(val)) return String(val);
+  return Number(val).toPrecision(n);
+}
+
+function relError(xNew, xOld) {
+  if (xNew === 0) return Infinity;
+  return Math.abs((xNew - xOld) / xNew) * 100;
+}
+
+function signStr(val) {
+  if (val > 0) return '<span class="sign-pos">+</span>';
+  if (val < 0) return '<span class="sign-neg">−</span>';
+  return '0';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ============ METHOD SELECTOR ============
+
+let currentMethod = 'biseccion';
+
+document.getElementById('methodBtns').addEventListener('click', (e) => {
+  const btn = e.target.closest('.method-btn');
+  if (!btn) return;
+  document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentMethod = btn.dataset.method;
+  updateParamVisibility();
+});
+
+function updateParamVisibility() {
+  const show = (id, vis) => document.getElementById(id).classList.toggle('hidden', !vis);
+  const m = currentMethod;
+  const needAB = ['biseccion','reglafalsa','illinois'].includes(m);
+  const needX0 = ['secante','newton'].includes(m);
+  const needXm1 = m === 'secante';
+  const needP = m === 'newton';
+
+  show('param-a-wrap', needAB);
+  show('param-b-wrap', needAB);
+  show('param-x0-wrap', needX0);
+  show('param-xm1-wrap', needXm1);
+  show('param-P-wrap', needP);
+}
+
+// ============ SIGN TABLE ============
+
+function evalSignTable() {
+  const f = getFunc();
+  if (!f) return;
+  const sf = parseInt(document.getElementById('paramSigFigs').value) || 5;
+  let html = '<div class="sign-table-wrap"><table><tr><th>x</th>';
+  for (let i = 0; i <= 6; i++) html += `<th>${i}</th>`;
+  html += '</tr><tr><td><b>f(x)</b></td>';
+  for (let i = 0; i <= 6; i++) {
+    const v = f(i);
+    html += `<td>${sigFigs(v, sf)}</td>`;
+  }
+  html += '</tr><tr><td><b>Signo</b></td>';
+  for (let i = 0; i <= 6; i++) html += `<td>${signStr(f(i))}</td>`;
+  html += '</tr></table></div>';
+  document.getElementById('signTableArea').innerHTML = html;
+}
+
+// ============ CALCULATE ============
+
+function calculate() {
+  const f = getFunc();
+  if (!f) return;
+  const sf = parseInt(document.getElementById('paramSigFigs').value) || 5;
+  const maxIter = parseInt(document.getElementById('paramIter').value) || 10;
+  const S = (v) => sigFigs(v, sf);
+
+  let html = '';
+
+  switch (currentMethod) {
+    case 'biseccion': html = calcBiseccion(f, sf, maxIter, S); break;
+    case 'reglafalsa': html = calcReglaFalsa(f, sf, maxIter, S); break;
+    case 'illinois': html = calcIllinois(f, sf, maxIter, S); break;
+    case 'secante': html = calcSecante(f, sf, maxIter, S); break;
+    case 'newton': html = calcNewton(f, sf, maxIter, S); break;
+  }
+
+  document.getElementById('resultsArea').innerHTML = html;
+}
+
+// ============ BISECCION ============
+
+function calcBiseccion(f, sf, maxIter, S) {
+  let a = parseFloat(document.getElementById('paramA').value);
+  let b = parseFloat(document.getElementById('paramB').value);
+  if (isNaN(a) || isNaN(b)) { alert('Ingresa valores de a y b'); return ''; }
+
+  let rows = [];
+  for (let i = 1; i <= maxIter; i++) {
+    const c = (a + b) / 2;
+    const fc = f(c);
+    const fa = f(a);
+    const sign = fc > 0 ? '+' : fc < 0 ? '−' : '0';
+    rows.push({ i, a, b, c, fc, sign });
+    if (fc === 0) break;
+    if (fa * fc < 0) b = c; else a = c;
+  }
+
+  const last = rows[rows.length - 1];
+  let table = `<div class="card"><div class="card-title">Bisección — Tabla de Iteraciones</div>`;
+  table += copyBtn('biseccion');
+  table += `<div class="table-wrap"><table id="table-biseccion"><tr><th>i</th><th>a</th><th>b</th><th>c = (a+b)/2</th><th>f(c)</th><th>Signo</th></tr>`;
+  rows.forEach((r, idx) => {
+    const cls = idx === rows.length - 1 ? ' class="final-row"' : '';
+    table += `<tr${cls}><td>${r.i}</td><td>${S(r.a)}</td><td>${S(r.b)}</td><td>${S(r.c)}</td><td>${S(r.fc)}</td><td>${r.fc > 0 ? '<span class="sign-pos">+</span>' : r.fc < 0 ? '<span class="sign-neg">−</span>' : '0'}</td></tr>`;
+  });
+  table += '</table></div>';
+  table += resultBanner(S(last.c), `Iteración ${last.i}`);
+  table += '</div>';
+  return table;
+}
+
+// ============ REGLA FALSA ============
+
+function calcReglaFalsa(f, sf, maxIter, S) {
+  let a = parseFloat(document.getElementById('paramA').value);
+  let b = parseFloat(document.getElementById('paramB').value);
+  if (isNaN(a) || isNaN(b)) { alert('Ingresa valores de a y b'); return ''; }
+
+  let rows = [];
+  let xPrev = null;
+  for (let i = 1; i <= maxIter; i++) {
+    const fa = f(a), fb = f(b);
+    const xn = a - fa * (b - a) / (fb - fa);
+    const fxn = f(xn);
+    const err = xPrev !== null ? relError(xn, xPrev) : null;
+    rows.push({ i, a, b, fa, fb, xn, err });
+    if (fxn === 0) break;
+    if (fa * fxn < 0) b = xn; else a = xn;
+    xPrev = xn;
+  }
+
+  const last = rows[rows.length - 1];
+  let table = `<div class="card"><div class="card-title">Regla Falsa — Tabla de Iteraciones</div>`;
+  table += copyBtn('reglafalsa');
+  table += `<div class="table-wrap"><table id="table-reglafalsa"><tr><th>i</th><th>a</th><th>b</th><th>f(a)</th><th>f(b)</th><th>x_nuevo</th><th>&epsilon;(%)</th></tr>`;
+  rows.forEach((r, idx) => {
+    const cls = idx === rows.length - 1 ? ' class="final-row"' : '';
+    table += `<tr${cls}><td>${r.i}</td><td>${S(r.a)}</td><td>${S(r.b)}</td><td>${S(r.fa)}</td><td>${S(r.fb)}</td><td>${S(r.xn)}</td><td>${r.err !== null ? S(r.err) : '—'}</td></tr>`;
+  });
+  table += '</table></div>';
+  table += resultBanner(S(last.xn), `Iteración ${last.i}` + (last.err !== null ? ` | ε = ${S(last.err)}%` : ''));
+  table += '</div>';
+  return table;
+}
+
+// ============ ILLINOIS (REGLA FALSA MEJORADA) ============
+
+function calcIllinois(f, sf, maxIter, S) {
+  let a = parseFloat(document.getElementById('paramA').value);
+  let b = parseFloat(document.getElementById('paramB').value);
+  if (isNaN(a) || isNaN(b)) { alert('Ingresa valores de a y b'); return ''; }
+
+  let fa = f(a), fb = f(b);
+  let rows = [];
+  let xPrev = null;
+  let aStuck = 0, bStuck = 0; // consecutive times each side is stuck
+
+  for (let i = 1; i <= maxIter; i++) {
+    const xn = a - fa * (b - a) / (fb - fa);
+    const fxn = f(xn);
+    const err = xPrev !== null ? relError(xn, xPrev) : null;
+    rows.push({ i, a, b, fa, fb, xn, err });
+
+    if (fxn === 0) break;
+
+    if (fa * fxn > 0) {
+      // a side moves, b stays fixed
+      a = xn;
+      fa = fxn;
+      aStuck = 0;
+      bStuck++;
+      if (bStuck >= 2) {
+        fb = fb / 2;
+      }
+    } else {
+      // b side moves, a stays fixed
+      b = xn;
+      fb = fxn;
+      bStuck = 0;
+      aStuck++;
+      if (aStuck >= 2) {
+        fa = fa / 2;
+      }
+    }
+    xPrev = xn;
+  }
+
+  const last = rows[rows.length - 1];
+  let table = `<div class="card"><div class="card-title">Regla Falsa Mejorada (Illinois) — Tabla de Iteraciones</div>`;
+  table += copyBtn('illinois');
+  table += `<div class="table-wrap"><table id="table-illinois"><tr><th>i</th><th>a</th><th>b</th><th>f(a)</th><th>f(b)</th><th>x_nuevo</th><th>&epsilon;(%)</th></tr>`;
+  rows.forEach((r, idx) => {
+    const cls = idx === rows.length - 1 ? ' class="final-row"' : '';
+    table += `<tr${cls}><td>${r.i}</td><td>${S(r.a)}</td><td>${S(r.b)}</td><td>${S(r.fa)}</td><td>${S(r.fb)}</td><td>${S(r.xn)}</td><td>${r.err !== null ? S(r.err) : '—'}</td></tr>`;
+  });
+  table += '</table></div>';
+  table += resultBanner(S(last.xn), `Iteración ${last.i}` + (last.err !== null ? ` | ε = ${S(last.err)}%` : ''));
+  table += '</div>';
+  return table;
+}
+
+// ============ SECANTE ============
+
+function calcSecante(f, sf, maxIter, S) {
+  let xm1 = parseFloat(document.getElementById('paramXm1').value);
+  let x0 = parseFloat(document.getElementById('paramX0').value);
+  if (isNaN(xm1) || isNaN(x0)) { alert('Ingresa valores de x₋₁ y x₀'); return ''; }
+
+  let rows = [];
+  let xPrev = null;
+  for (let i = 1; i <= maxIter; i++) {
+    const fx0 = f(x0), fxm1 = f(xm1);
+    const xn = x0 - fx0 * (x0 - xm1) / (fx0 - fxm1);
+    const err = xPrev !== null ? relError(xn, xPrev) : null;
+    rows.push({ i, x0, xm1, fx0, fxm1, xn, err });
+    xPrev = xn;
+    xm1 = x0;
+    x0 = xn;
+  }
+
+  const last = rows[rows.length - 1];
+  let table = `<div class="card"><div class="card-title">Secante — Tabla de Iteraciones</div>`;
+  table += copyBtn('secante');
+  table += `<div class="table-wrap"><table id="table-secante"><tr><th>i</th><th>x₀</th><th>x₋₁</th><th>f(x₀)</th><th>f(x₋₁)</th><th>x<sub>i+1</sub></th><th>&epsilon;(%)</th></tr>`;
+  rows.forEach((r, idx) => {
+    const cls = idx === rows.length - 1 ? ' class="final-row"' : '';
+    table += `<tr${cls}><td>${r.i}</td><td>${S(r.x0)}</td><td>${S(r.xm1)}</td><td>${S(r.fx0)}</td><td>${S(r.fxm1)}</td><td>${S(r.xn)}</td><td>${r.err !== null ? S(r.err) : '—'}</td></tr>`;
+  });
+  table += '</table></div>';
+  table += resultBanner(S(last.xn), `Iteración ${last.i}` + (last.err !== null ? ` | ε = ${S(last.err)}%` : ''));
+  table += '</div>';
+  return table;
+}
+
+// ============ NEWTON-RAPHSON ============
+
+function calcNewton(f, sf, maxIter, S) {
+  let x = parseFloat(document.getElementById('paramX0').value);
+  if (isNaN(x)) { alert('Ingresa valor de x₀'); return ''; }
+  const pVal = document.getElementById('paramP').value.trim();
+  const P = pVal !== '' ? parseFloat(pVal) : null;
+
+  let rows = [];
+  for (let i = 1; i <= maxIter; i++) {
+    const fx = f(x);
+    const fpx = numericalDerivative(f, x);
+    let xn;
+    if (P !== null) {
+      xn = x + (P - fx) / fpx;
+    } else {
+      xn = x - fx / fpx;
+    }
+    const err = i > 1 ? relError(xn, x) : null;
+    rows.push({ i, x, fx, fpx, xn, err });
+    x = xn;
+  }
+
+  const last = rows[rows.length - 1];
+  let table = `<div class="card"><div class="card-title">Newton-Raphson — Tabla de Iteraciones${P !== null ? ` (P = ${P})` : ''}</div>`;
+  table += copyBtn('newton');
+  table += `<div class="table-wrap"><table id="table-newton"><tr><th>i</th><th>x<sub>i</sub></th><th>f(x<sub>i</sub>)</th><th>f'(x<sub>i</sub>)</th><th>x<sub>i+1</sub></th><th>&epsilon;(%)</th></tr>`;
+  rows.forEach((r, idx) => {
+    const cls = idx === rows.length - 1 ? ' class="final-row"' : '';
+    table += `<tr${cls}><td>${r.i}</td><td>${S(r.x)}</td><td>${S(r.fx)}</td><td>${S(r.fpx)}</td><td>${S(r.xn)}</td><td>${r.err !== null ? S(r.err) : '—'}</td></tr>`;
+  });
+  table += '</table></div>';
+  table += resultBanner(S(last.xn), `Iteración ${last.i}` + (last.err !== null ? ` | ε = ${S(last.err)}%` : ''));
+  table += '</div>';
+  return table;
+}
+
+// ============ HELPERS ============
+
+function resultBanner(value, sub) {
+  return `<div class="result-banner"><div class="label">Resultado Final</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
+}
+
+function copyBtn(id) {
+  return `<button class="btn btn-secondary" onclick="copyTable('table-${id}')" style="margin-bottom:0.5rem">Copiar tabla</button> `;
+}
+
+function copyTable(tableId) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  let text = '';
+  for (const row of table.rows) {
+    const cells = [];
+    for (const cell of row.cells) cells.push(cell.textContent.trim());
+    text += cells.join('\t') + '\n';
+  }
+  navigator.clipboard.writeText(text).then(() => showToast('Tabla copiada al portapapeles'));
+}
+
+// Init
+updateParamVisibility();
+</script>
+</body>
+</html>
